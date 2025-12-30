@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WHITE PARTY GAMES</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&family=Varela+Round&display=swap');
+
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.8);
+            --card-shadow: 0 8px 20px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Varela Round', sans-serif;
+            background: radial-gradient(circle at 50% 50%, #f0f3f7 0%, #dce2eb 100%);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- 背景網格 --- */
+        .bg-grid {
+            position: fixed; top: 0; left: 0; width: 200%; height: 200%;
+            background-image: linear-gradient(rgba(200, 200, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(200, 200, 255, 0.1) 1px, transparent 1px);
+            background-size: 40px 40px;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) translateZ(-200px);
+            animation: grid-move 20s linear infinite;
+            z-index: 0; pointer-events: none;
+        }
+        @keyframes grid-move { 0% { transform: perspective(500px) rotateX(60deg) translateY(0) translateZ(-200px); } 100% { transform: perspective(500px) rotateX(60deg) translateY(40px) translateZ(-200px); } }
+
+        /* --- 彩帶系統 --- */
+        .confetti-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: hidden; }
+        .confetti { position: absolute; width: 12px; height: 30px; top: -20px; opacity: 0.8; }
+        @keyframes fall-twist {
+            0% { transform: translateY(-20px) rotateX(0deg) rotateY(0deg) rotateZ(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotateX(360deg) rotateY(360deg) rotateZ(180deg); opacity: 0; }
+        }
+
+        /* --- 炫彩迪斯可球 --- */
+        .disco-ball-wrapper {
+            position: absolute;
+            top: 2vh;
+            z-index: 5;
+            transform: scale(0.6); /* 稍微縮小以節省空間 */
+        }
+        .pos-left { left: 1%; }
+        .pos-right { right: 1%; }
+
+        .disco-string { width: 3px; height: 50px; background: #b2bec3; margin: 0 auto; position: relative; z-index: 2; }
+        .disco-ball {
+            width: 90px; height: 90px; border-radius: 50%; position: relative; z-index: 2;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0%, transparent 20%),
+                        conic-gradient(from 0deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #ff6b6b);
+            box-shadow: inset -10px -10px 20px rgba(0,0,0,0.3), 0 0 20px rgba(255, 255, 255, 0.8), 0 0 50px rgba(255, 159, 243, 0.5);
+            animation: spin-ball 4s linear infinite;
+        }
+        .disco-ball::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%;
+            background: repeating-linear-gradient(45deg, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 2px, transparent 2px, transparent 8px),
+                        repeating-linear-gradient(-45deg, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 2px, transparent 2px, transparent 8px);
+            mix-blend-mode: overlay;
+        }
+        .disco-rays {
+            position: absolute; top: 50%; left: 50%; width: 150%; height: 150%; transform: translate(-50%, -50%);
+            background: conic-gradient(from 0deg, transparent 0%, rgba(255,255,255,0.5) 5%, transparent 10%, rgba(255,255,255,0.5) 15%, transparent 20%);
+            border-radius: 50%; z-index: 1; filter: blur(4px); animation: spin-rays 6s linear infinite reverse; opacity: 0.7; pointer-events: none;
+        }
+        @keyframes spin-ball { 0% { transform: rotate(0deg); filter: hue-rotate(0deg); } 100% { transform: rotate(360deg); filter: hue-rotate(360deg); } }
+        @keyframes spin-rays { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+
+        /* --- 主容器 --- */
+        .container {
+            width: 100%; max-width: 1000px; /* 限制最大寬度讓 3x3 更緊湊 */
+            text-align: center; z-index: 10;
+            padding: 5px 10px;
+            display: flex; flex-direction: column;
+            height: 100%; 
+            justify-content: center; /* 垂直置中 */
+            gap: 5px; /* 元素間距 */
+            position: relative;
+        }
+
+        /* --- 舞池 --- */
+        .dance-floor {
+            display: flex; justify-content: center; align-items: flex-end;
+            height: 120px; /* 縮小高度 */
+            gap: 20px; position: relative;
+            transform: scale(0.6); /* 整體縮小 */
+            transform-origin: bottom center;
+            flex-shrink: 0; margin-bottom: -10px;
+        }
+        .stage-spotlight {
+            position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+            width: 400px; height: 50px; background: ellipse(at center, rgba(255,255,255,0.8) 0%, transparent 70%);
+            filter: blur(8px); z-index: 0; animation: stage-pulse 2s infinite alternate;
+        }
+        @keyframes stage-pulse { from { opacity: 0.5; width: 380px; } to { opacity: 1; width: 420px; } }
+        
+        /* 公仔動畫 */
+        .dancer { position: relative; width: 80px; height: 150px; z-index: 5; animation: body-bounce 0.5s infinite ease-in-out; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.25)); }
+        .dancer:nth-child(2) { animation-delay: 0s; animation-name: body-bounce-left; }
+        .dancer:nth-child(3) { animation-delay: 0.15s; animation-name: body-bounce-center; }
+        .dancer:nth-child(4) { animation-delay: 0.3s; animation-name: body-bounce-right; }
+        .head { width: 70px; height: 70px; border-radius: 50%; border: 3px solid white; box-shadow: inset 0 -5px 10px rgba(0,0,0,0.1); background-size: cover; background-position: center; position: absolute; top: 0; left: 5px; z-index: 6; transform-origin: bottom center; animation: head-shake 0.6s infinite ease-in-out; }
+        .dancer:nth-child(2) .head { background-image: url('https://cmlee.neocities.org/game/1.jpg'); } 
+        .dancer:nth-child(3) .head { background-image: url('https://cmlee.neocities.org/game/2.jpg'); } 
+        .dancer:nth-child(4) .head { background-image: url('https://cmlee.neocities.org/game/3.jpg'); } 
+        .hat { position: absolute; left: 50%; transform: translateX(-50%); z-index: 10; font-size: 2.8rem; top: -40px; animation: hat-spin 1s infinite ease-in-out; }
+        .body { width: 50px; height: 60px; background: #ff6b6b; border-radius: 20px; position: absolute; top: 65px; left: 15px; z-index: 4; animation: body-wiggle 0.4s infinite alternate; }
+        .dancer:nth-child(2) .body { background: linear-gradient(135deg, #ff9ff3, #f368e0); }
+        .dancer:nth-child(3) .body { background: linear-gradient(135deg, #54a0ff, #2e86de); }
+        .dancer:nth-child(4) .body { background: linear-gradient(135deg, #feca57, #ff9f43); }
+        .arm { width: 15px; height: 40px; background: inherit; position: absolute; top: 70px; border-radius: 8px; z-index: 5; transform-origin: top center; }
+        .arm::after { content: ''; position: absolute; bottom: -6px; left: -3px; width: 20px; height: 20px; background: inherit; border-radius: 50%; }
+        .prop { position: absolute; bottom: -15px; left: -8px; font-size: 2rem; z-index: 20; animation: prop-shake 0.3s infinite; }
+        .arm.left { left: -3px; animation: wave-crazy-left 0.6s infinite ease-in-out; }
+        .arm.right { right: -3px; animation: wave-crazy-right 0.6s infinite ease-in-out; }
+        .leg { width: 16px; height: 35px; background: #2d3436; position: absolute; bottom: 0; border-radius: 8px; z-index: 3; }
+        .leg.left { left: 20px; animation: kick-high 0.4s infinite alternate; }
+        .leg.right { right: 20px; animation: kick-high 0.4s infinite alternate-reverse; }
+        @keyframes body-bounce-left { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-25px) rotate(5deg); } }
+        @keyframes body-bounce-center { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-30px) scale(1.1); } }
+        @keyframes body-bounce-right { 0%, 100% { transform: translateY(0) rotate(5deg); } 50% { transform: translateY(-25px) rotate(-5deg); } }
+        @keyframes head-shake { 0% { transform: rotate(-20deg); } 50% { transform: rotate(20deg); } 100% { transform: rotate(-20deg); } }
+        @keyframes hat-spin { 0% { transform: translateX(-50%) rotate(-15deg) scale(1); } 50% { transform: translateX(-50%) rotate(15deg) scale(1.2); } 100% { transform: translateX(-50%) rotate(-15deg) scale(1); } }
+        @keyframes body-wiggle { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
+        @keyframes wave-crazy-left { 0% { transform: rotate(20deg); } 25% { transform: rotate(140deg); } 50% { transform: rotate(30deg); } 75% { transform: rotate(150deg); } 100% { transform: rotate(20deg); } }
+        @keyframes wave-crazy-right { 0% { transform: rotate(-20deg); } 25% { transform: rotate(-120deg); } 50% { transform: rotate(-30deg); } 75% { transform: rotate(-130deg); } 100% { transform: rotate(-20deg); } }
+        @keyframes kick-high { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-20px) rotate(15deg); } }
+        @keyframes prop-shake { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+
+        /* --- 標題 --- */
+        h1 { 
+            font-family: 'Fredoka', sans-serif; 
+            color: #fff; 
+            font-size: 2.5rem; /* 縮小字體 */
+            margin: 0 0 10px 0; 
+            text-shadow: 0 0 15px #ff9ff3, 3px 3px 0px rgba(0,0,0,0.1);
+            animation: neon-pulse 1.5s infinite alternate; 
+            flex-shrink: 0; 
+            letter-spacing: 2px;
+            z-index: 10;
+        }
+        @keyframes neon-pulse { from { text-shadow: 0 0 15px #ff9ff3; transform: scale(1); } to { text-shadow: 0 0 30px #54a0ff; transform: scale(1.02); } }
+
+        /* --- 連結區塊 --- */
+        .link-grid { 
+            display: grid;
+            /* 改為 3 列，共 9 個遊戲，形成 3x3 矩陣 */
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px; 
+            width: 100%;
+            padding: 0 5px;
+            perspective: 1000px;
+            justify-items: center;
+            /* 移除高度限制，讓它自然撐開，但因為是 3x3 應該能放入畫面 */
+        }
+        
+        .game-card {
+            width: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 6px 4px; /* 減少內距 */
+            text-decoration: none;
+            color: #2d3436;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.1s ease-out;
+            box-shadow: var(--card-shadow);
+            height: 100%;
+            min-height: 85px; /* 減少最小高度 */
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+        }
+
+        .game-card:hover { border-color: #fff; z-index: 20; }
+        .game-card::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.6), transparent);
+            transform: skewX(-25deg); transition: 0.5s; pointer-events: none;
+        }
+        .game-card:hover::before { left: 150%; }
+
+        .icon { font-size: 1.6rem; margin-bottom: 2px; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.15)); }
+        .text-content { text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; margin-bottom: 4px; transform: translateZ(10px); }
+        .game-title { font-weight: 800; font-size: 0.85rem; line-height: 1.1; color: #2d3436; }
+        .game-url { font-size: 0.6rem; color: #555; margin-top: 1px; font-weight: 700; display: block; }
+        
+        .play-btn {
+            background: linear-gradient(90deg, #ff9ff3, #54a0ff);
+            color: white; padding: 3px 0; width: 90%; border-radius: 50px;
+            font-weight: 800; font-size: 0.75rem; box-shadow: 0 3px 8px rgba(84, 160, 255, 0.3);
+            text-align: center; transform: translateZ(15px);
+        }
+
+        footer { 
+            margin-top: 10px; color: #636e72; font-size: 0.75rem; font-weight: bold; flex-shrink: 0; 
+            background: rgba(255,255,255,0.4); padding: 4px 15px; border-radius: 15px;
+        }
+
+        /* --- Canvas & Floaters --- */
+        #particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
+        .floater { position: fixed; font-size: 2rem; animation: floatUp linear infinite; opacity: 0; z-index: 2; pointer-events: none; }
+        @keyframes floatUp { 0% { transform: translateY(110vh) rotate(0deg) scale(0.5); opacity: 0; } 20% { opacity: 0.8; } 100% { transform: translateY(-10vh) rotate(360deg) scale(1.2); opacity: 0; } }
+
+        /* --- RWD 調整 --- */
+        
+        /* 手機版特別優化 (確保 3x3 不會太擠) */
+        @media (max-width: 600px) {
+            .link-grid { 
+                gap: 8px; 
+            }
+            .game-card { min-height: 80px; padding: 5px 2px; }
+            .icon { font-size: 1.4rem; }
+            .game-title { font-size: 0.75rem; }
+            .game-url { font-size: 0.55rem; } /* 縮小英文標題 */
+            
+            .dance-floor { transform: scale(0.5); height: 100px; margin-bottom: -15px; }
+            h1 { font-size: 2rem; margin-bottom: 5px; }
+            .disco-ball-wrapper { top: 1vh; transform: scale(0.5); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-grid"></div>
+    <div class="confetti-container" id="confetti-container"></div>
+    <canvas id="particle-canvas"></canvas>
+    <div id="floater-container"></div>
+
+    <div class="container">
+        
+        <!-- 左邊炫彩迪斯可球 -->
+        <div class="disco-ball-wrapper pos-left">
+            <div class="disco-string"></div>
+            <div class="disco-rays"></div>
+            <div class="disco-ball"></div>
+        </div>
+
+        <!-- 右邊炫彩迪斯可球 -->
+        <div class="disco-ball-wrapper pos-right">
+            <div class="disco-string"></div>
+            <div class="disco-rays"></div>
+            <div class="disco-ball"></div>
+        </div>
+
+        <div class="dance-floor">
+            <div class="stage-spotlight"></div>
+            <div class="dancer">
+                <div class="hat">🥳</div>
+                <div class="head"></div>
+                <div class="arm left"><div class="prop">🎈</div></div>
+                <div class="arm right"></div>
+                <div class="body"></div>
+                <div class="leg left"></div>
+                <div class="leg right"></div>
+            </div>
+            <div class="dancer">
+                <div class="hat">👑</div>
+                <div class="head"></div>
+                <div class="arm left"><div class="prop" style="transform: rotate(-45deg);">🎤</div></div>
+                <div class="arm right"><div class="prop">✌️</div></div>
+                <div class="body"></div>
+                <div class="leg left"></div>
+                <div class="leg right"></div>
+            </div>
+            <div class="dancer">
+                <div class="hat">🌟</div>
+                <div class="head"></div>
+                <div class="arm left"><div class="prop" style="font-size: 2rem; left: -12px;">🎸</div></div>
+                <div class="arm right"><div class="prop">🥤</div></div>
+                <div class="body"></div>
+                <div class="leg left"></div>
+                <div class="leg right"></div>
+            </div>
+        </div>
+
+        <h1>PARTY GAMES</h1>
+        
+        <div class="link-grid" id="cardGrid">
+            <!-- 1 -->
+            <a href="https://cmlee.neocities.org/game/all" target="_blank" class="game-card">
+                <div class="icon">🎮</div>
+                <div class="text-content">
+                    <div class="game-title">四個小遊戲</div>
+                    <div class="game-url">Four Mini Games</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 2 -->
+            <a href="https://cmlee.neocities.org/game/Banqi_%20Final%20Flip%20Fix" target="_blank" class="game-card">
+                <div class="icon">🀄</div>
+                <div class="text-content">
+                    <div class="game-title">暗棋遊戲</div>
+                    <div class="game-url">Dark Chess</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 3 (Moved Here) -->
+            <a href="https://cmlee.neocities.org/game/space.HTML" target="_blank" class="game-card">
+                <div class="icon">🪐</div>
+                <div class="text-content">
+                    <div class="game-title">星球毀滅</div>
+                    <div class="game-url">Planet Destroyer</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 4 (Moved Here) -->
+            <a href="https://cmlee.neocities.org/game/space222" target="_blank" class="game-card">
+                <div class="icon">🛡️</div>
+                <div class="text-content">
+                    <div class="game-title">基地防禦</div>
+                    <div class="game-url">Base Defense</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 5 -->
+            <a href="https://cmlee.neocities.org/game/round" target="_blank" class="game-card">
+                <div class="icon">⚫</div>
+                <div class="text-content">
+                    <div class="game-title">寶寶圍棋大戰</div>
+                    <div class="game-url">Baby Go Battle</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 6 -->
+            <a href="https://cmlee.neocities.org/game/shot" target="_blank" class="game-card">
+                <div class="icon">🎯</div>
+                <div class="text-content">
+                    <div class="game-title">射擊遊戲</div>
+                    <div class="game-url">Super Shooter</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 7 -->
+            <a href="https://cmlee.neocities.org/game/word" target="_blank" class="game-card">
+                <div class="icon">✍️</div>
+                <div class="text-content">
+                    <div class="game-title">練習寫名字</div>
+                    <div class="game-url">Name Practice</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 8 -->
+            <a href="https://cmlee.neocities.org/game/mouse" target="_blank" class="game-card">
+                <div class="icon">🐭</div>
+                <div class="text-content">
+                    <div class="game-title">老鼠遊戲</div>
+                    <div class="game-url">Party Mouse</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+
+            <!-- 9 -->
+            <a href="https://cmlee.neocities.org/game/parking" target="_blank" class="game-card">
+                <div class="icon">🚌</div>
+                <div class="text-content">
+                    <div class="game-title">搭公車遊戲</div>
+                    <div class="game-url">Bus Jam</div>
+                </div>
+                <div class="play-btn">PLAY</div>
+            </a>
+        </div>
+
+        <footer>Let's Party All Night!</footer>
+    </div>
+
+    <script>
+        // --- Confetti System ---
+        const confettiContainer = document.getElementById('confetti-container');
+        const confettiColors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff'];
+        function createConfetti() {
+            const el = document.createElement('div');
+            el.classList.add('confetti');
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.backgroundColor = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+            el.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            el.style.animationName = 'fall-twist';
+            el.style.animationTimingFunction = 'linear';
+            confettiContainer.appendChild(el);
+            setTimeout(() => { el.remove(); }, 7000);
+        }
+        for(let i=0; i<15; i++) setTimeout(createConfetti, Math.random() * 2000);
+        setInterval(createConfetti, 250);
+
+        // --- Floater System ---
+        const container = document.getElementById('floater-container');
+        const symbols = ['🎵', '🎶', '✨', '🎉', '🎊', '⭐', '🌈', '💫', '🎪', '🎭', '🎨', '🔥', '🍸', '💎'];
+        function createFloater() {
+            const el = document.createElement('div');
+            el.classList.add('floater');
+            el.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.animationDuration = Math.random() * 3 + 4 + 's';
+            const hue = Math.floor(Math.random() * 360);
+            el.style.color = `hsla(${hue}, 80%, 60%, 0.8)`;
+            container.appendChild(el);
+            setTimeout(() => { el.remove(); }, 7000);
+        }
+        setInterval(createFloater, 600);
+
+        // --- 3D Tilt Effect ---
+        const cards = document.querySelectorAll('.game-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+            });
+        });
+
+        // --- Particles ---
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(x, y, type = 'trail') {
+                this.x = x; this.y = y; this.type = type;
+                this.size = Math.random() * 4 + 1;
+                this.speedX = Math.random() * 4 - 2; this.speedY = Math.random() * 4 - 2;
+                if (type === 'explosion') {
+                    this.speedX = Math.random() * 8 - 4; this.speedY = Math.random() * 8 - 4;
+                    this.size = Math.random() * 6 + 2;
+                    this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                    this.gravity = 0.2;
+                } else {
+                    this.color = `hsla(${Math.random() * 60 + 180}, 100%, 70%, 0.6)`;
+                    this.gravity = 0;
+                }
+                this.life = 100;
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY; this.life -= 2;
+                if (this.type === 'explosion') this.speedY += this.gravity;
+                else this.size *= 0.95;
+            }
+            draw() {
+                ctx.fillStyle = this.color; ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        function handleParticles() {
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update(); particles[i].draw();
+                if (particles[i].life <= 0 || particles[i].size <= 0.2) { particles.splice(i, 1); i--; }
+            }
+        }
+        function animate() { ctx.clearRect(0, 0, canvas.width, canvas.height); handleParticles(); requestAnimationFrame(animate); }
+        animate();
+        window.addEventListener('mousemove', (e) => { if (Math.random() > 0.6) particles.push(new Particle(e.x, e.y, 'trail')); });
+        window.addEventListener('click', (e) => { for (let i = 0; i < 15; i++) particles.push(new Particle(e.x, e.y, 'explosion')); });
+        window.addEventListener('touchmove', (e) => { const touch = e.touches[0]; if (Math.random() > 0.6) particles.push(new Particle(touch.clientX, touch.clientY, 'trail')); });
+    </script>
+</body>
+</html>
